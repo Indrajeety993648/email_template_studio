@@ -3,10 +3,12 @@
 import { readStatus } from '../lib/store.js';
 
 export default async function handler(req, res) {
-  // Names-only diagnostic (no secret values) to see which Blob token env var exists.
+  // Names-only diagnostic (no secret values) to confirm the Redis REST env exists.
   if (req.query && req.query.debug) {
-    const names = Object.keys(process.env).filter((k) => /BLOB|_TOKEN$/i.test(k)).sort();
-    return res.status(200).json({ token_env_names: names, has_default: !!process.env.BLOB_READ_WRITE_TOKEN });
+    const names = Object.keys(process.env).filter((k) => /REDIS|KV_REST/i.test(k)).sort();
+    const url = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
+    const token = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
+    return res.status(200).json({ redis_env_names: names, has_url: !!url, has_token: !!token });
   }
   try {
     const statuses = await readStatus();
