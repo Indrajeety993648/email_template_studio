@@ -84,10 +84,31 @@ per-browser and there's no API for the MCP to share.)
 
 ## Connect to Claude (MCP)
 
-The MCP server (`mcp/server.py`) exposes the templates and their status to
-Claude — no extra packages, just Python 3. Tools: `list_templates`,
-`get_template`, `update_template`, `review_template`, `stats`. It reads/writes the
-same `templates/` + `status.json`, so it stays in sync with the browser.
+### Easiest — hosted MCP (deployed site, no install)
+
+Once deployed with the Blob backend, there's a **remote MCP at `/api/mcp`** — so
+connecting is just a URL. No clone, no Python, no path:
+
+```
+claude mcp add --transport http email-templates https://<your-app>.vercel.app/api/mcp
+```
+Claude Desktop / claude.ai: add that same URL as a **custom connector**. Claude
+Code `.mcp.json` remote form:
+```json
+{ "mcpServers": { "email-templates": { "type": "http", "url": "https://<your-app>.vercel.app/api/mcp" } } }
+```
+This hosted MCP uses the same tools and the same Blob store as the live site, so
+Claude and everyone's browser share one state. The in-app **🔌 Connect Claude**
+dialog shows this exact command (with your real URL) when opened on the deployed
+site.
+
+### Local — stdio server (files on your machine)
+
+`mcp/server.py` exposes the templates and status to a **local** Claude client
+(Desktop / Code) over stdio — no extra packages, just Python 3. Tools:
+`list_templates`, `get_template`, `update_template`, `review_template`, `stats`.
+It reads/writes the same `templates/` + `status.json`, so it stays in sync with
+the browser.
 
 **Claude Code** — add a `.mcp.json` at your repo root (see
 `mcp/claude_mcp_config.example.json`), with absolute paths:

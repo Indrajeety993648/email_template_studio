@@ -126,15 +126,14 @@ function fillMcp() {
   const step1 = $('#mcp-step1');
   const mcpPath = (state.info && state.info.mcp) || '/ABS/PATH/email-template-studio/mcp/server.py';
   if (live) {
-    // Deployed, Blob-backed: no local server needed. The MCP still runs locally
-    // (clone the repo for mcp/server.py) but targets this live URL.
-    step1.innerHTML = '<strong>This deployed site is the shared backend</strong> ' +
-      '(Vercel Blob) — no local server needed.';
-    const env = { ETS_URL: location.origin };
-    $('#mcp-cli').textContent =
-      `claude mcp add email-templates \\\n  --env ETS_URL=${location.origin} \\\n  -- python3 ${mcpPath}`;
+    // Deployed + Blob-backed: a HOSTED MCP at /api/mcp. Just a URL — no clone,
+    // no Python, no path. This is the copy-paste-and-it-works path.
+    const url = location.origin + '/api/mcp';
+    step1.innerHTML = '<strong>Nothing to install</strong> — it’s a hosted MCP on this site. ' +
+      'Paste the command below into Claude Code (or add the URL as a connector in Claude Desktop / claude.ai).';
+    $('#mcp-cli').textContent = `claude mcp add --transport http email-templates ${url}`;
     $('#mcp-json').textContent = JSON.stringify(
-      { mcpServers: { 'email-templates': { command: 'python3', args: [mcpPath], env } } }, null, 2);
+      { mcpServers: { 'email-templates': { type: 'http', url } } }, null, 2);
     return;
   }
   step1.innerHTML = state.api
