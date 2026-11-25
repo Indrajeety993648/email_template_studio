@@ -1,0 +1,12 @@
+{
+  "_comment": "Copy the 'email-templates' block into your Claude config and fix the absolute paths. For Claude Code: a .mcp.json at your repo root (same shape). For Claude Desktop: claude_desktop_config.json. Then restart the client.",
+  "mcpServers": {
+    "email-templates": {
+      "command": "python3",
+      "args": ["/ABSOLUTE/PATH/TO/email-template-studio/mcp/server.py"],
+      "env": {
+        "ETS_DIR": "/ABSOLUTE/PATH/TO/email-template-studio"
+      }
+    }
+  }
+}

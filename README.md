@@ -1,12 +1,15 @@
 # Email Template Studio
 
-A small, static web app to **browse and edit Spotlit's transactional email
+A small web app to **browse, edit, and review Spotlit's transactional email
 templates** — the 60 emails the product sends (welcome, billing, plan changes,
 trials, cancellation, alerts, marketing). Each template is editable as HTML text
-with a live preview and image insertion. No build step, no backend, no
-dependencies — it deploys to Vercel as-is.
+with a live preview and image insertion, and has an **approval workflow**
+(For review → Approved / Rejected). An optional **MCP server** lets Claude do the
+browsing, editing, and approving for you.
 
-![layout: sidebar of templates · HTML editor · live preview]
+The browser UI is static (deploys to Vercel as-is). Run the small local
+`serve.py` to turn on **shared approvals + content saving** and to back the MCP —
+the browser and Claude then read/write one source of truth.
 
 ## What's in here
 
@@ -17,6 +20,10 @@ email-template-studio/
 ├── styles.css
 ├── manifest.json       # list of templates: name, subject, category, plan, source
 ├── templates/          # one <name>.html per template — the raw email HTML
+├── status.json         # approval state: name -> {status, note, updated}
+├── serve.py            # local server: static UI + JSON API over the files
+├── mcp/server.py       # MCP server (stdio, zero deps) for Claude
+├── mcp/claude_mcp_config.example.json
 ├── build_templates.py  # regenerates templates/ + manifest.json from the main repo
 ├── vercel.json         # static hosting config
 └── README.md
@@ -48,49 +55,110 @@ The `templates/` HTML keeps its `{{placeholders}}` (e.g. `{{brand_name}}`,
 - **Copy HTML** / **Download .html** to take your version out.
 - **Reset to original** restores the shipped template.
 
-Edits are saved in your **browser's localStorage** (a `●` marks edited
-templates). They are per-browser, not shared — see "Saving changes" below.
+Content edits are saved in your **browser's localStorage** (a `●` marks edited
+templates). With `serve.py` running, **Save to server** writes them to the files
+so Claude/MCP and other browsers see them.
 
-## Deploy to Vercel
+## Approval workflow
 
-This is a plain static site, so there's nothing to configure.
+Every template has a status: **For review** (default), **Approved**, or
+**Rejected**.
 
-**Option A — dashboard:** push this folder to a GitHub repo, then in Vercel
-"Add New → Project", import the repo. If the studio is the repo root, Framework
-Preset = **Other**, leave build/output empty, Deploy. If it's a subfolder, set
-**Root Directory** to `email-template-studio`.
+- The sidebar tabs **All / For review / Approved / Rejected** filter the list,
+  with live counts; each template shows a colored status dot.
+- On a template, use **✓ Approve**, **✗ Reject**, or **↩ Mark for review** (with
+  an optional note). It moves to that section immediately.
+- With **`serve.py` running**, status is shared: it's written to `status.json`,
+  so Claude (via MCP) and every browser see the same thing. Without the server,
+  status is kept per-browser in localStorage.
 
-**Option B — CLI:**
+## Run locally (with approvals + MCP)
+
 ```bash
 cd email-template-studio
-npx vercel          # preview
-npx vercel --prod   # production
+python3 serve.py            # http://localhost:8098/  (serves UI + the JSON API)
 ```
+This is what makes approvals shared and backs the MCP. (A plain
+`python3 -m http.server` also works for viewing/editing, but approvals then stay
+per-browser and there's no API for the MCP to share.)
 
-## Run locally
+## Connect to Claude (MCP)
 
-Open it over HTTP (not `file://`, or the `fetch()` calls are blocked):
-```bash
-cd email-template-studio
-python -m http.server 8000
-# open http://localhost:8000/
+The MCP server (`mcp/server.py`) exposes the templates and their status to
+Claude — no extra packages, just Python 3. Tools: `list_templates`,
+`get_template`, `update_template`, `review_template`, `stats`. It reads/writes the
+same `templates/` + `status.json`, so it stays in sync with the browser.
+
+**Claude Code** — add a `.mcp.json` at your repo root (see
+`mcp/claude_mcp_config.example.json`), with absolute paths:
+```json
+{
+  "mcpServers": {
+    "email-templates": {
+      "command": "python3",
+      "args": ["/ABS/PATH/email-template-studio/mcp/server.py"],
+      "env": { "ETS_DIR": "/ABS/PATH/email-template-studio" }
+    }
+  }
+}
 ```
+Or: `claude mcp add email-templates -- python3 /ABS/PATH/email-template-studio/mcp/server.py`
+(set `ETS_DIR` to the studio folder). **Claude Desktop** — paste the same block
+into `claude_desktop_config.json`. Restart the client, then ask Claude things
+like *"list templates still in review"*, *"show the payment_failed template"*,
+*"shorten the intro line and approve it."*
 
-## Saving changes for everyone (not just your browser)
+Keep the browser (`serve.py`) and Claude (MCP) pointed at the **same** studio
+folder and they share one state — approve in one, see it in the other.
 
-Edits live in localStorage, so to make a change **stick for all users** you
-commit the new HTML back:
+**Point the MCP at the live site instead** (so Claude shares state with the
+deployed Vercel app and your team): clone the repo for `mcp/server.py`, then set
+**`ETS_URL`** to your site instead of `ETS_DIR`:
+```
+claude mcp add email-templates --env ETS_URL=https://your-app.vercel.app \
+  -- python3 /ABS/PATH/email-template-studio/mcp/server.py
+```
+Now `list_templates` / `review_template` / `update_template` read and write the
+live Blob store over HTTP. The in-app **🔌 Connect Claude** dialog shows this
+exact command (with your real URL) when you open it on the deployed site.
 
-1. Edit a template, click **Download .html**.
-2. Replace the matching file in `templates/` with it.
-3. Commit and push — Vercel redeploys and everyone sees the new version.
+## Deploy to Vercel (live shared backend)
 
-Want in-app shared saving instead (so edits persist server-side without a
-commit)? That needs a small backend + store — on Vercel use a
+The live site persists approvals + edits for everyone via **Vercel Functions
+(`api/`) backed by Vercel Blob** — no local server needed once deployed.
+
+1. Push this folder to GitHub and import it in Vercel (**Add New → Project**).
+   Framework Preset **Other**; Root Directory = `email-template-studio` if it's a
+   subfolder. Vercel installs `@vercel/blob` and turns `api/*.js` into functions.
+2. **Create a Blob store** and connect it to the project: Vercel dashboard →
+   **Storage → Create → Blob** → connect to this project. That sets
+   `BLOB_READ_WRITE_TOKEN` automatically (the functions read it).
+3. Redeploy. Approvals/edits made in the live app now persist for all visitors.
+
+CLI alternative: `cd email-template-studio && npx vercel --prod`.
+
+**Endpoints** (same shape as `serve.py`): `GET /api/state`,
+`POST /api/status {name,status,note?}`, `GET|POST /api/template`. Template edits
+are stored as Blob *overrides* on top of the committed `templates/*.html`, so the
+live site shows them without a redeploy.
+
+> ⚠️ **Writes are open right now** (no token), which is fine while only you have
+> the URL. To lock it down later, set `STUDIO_WRITE_TOKEN` in the Vercel env — the
+> functions then require an `x-studio-token` header; pass the same value to the
+> MCP as `STUDIO_WRITE_TOKEN`. No code change needed.
+
+## Committing changes back to the repo
+
+`serve.py`'s **Save to server** and the MCP's `update_template` write the files
+directly, so to publish you just **commit `templates/` + `status.json`** and push
+(Vercel redeploys). Without the server, use **Download .html** and drop the file
+into `templates/` before committing.
+
+On Vercel (static, no `serve.py`) approvals and edits are per-browser only.
+Shared server-side state there would need a small function + store — on Vercel a
 [Marketplace Redis/Postgres](https://vercel.com/marketplace) or
-[Blob](https://vercel.com/docs/vercel-blob), with a serverless function to
-read/write each template. Not built here on purpose: it's only worth adding once
-non-developers need to save without GitHub.
+[Blob](https://vercel.com/docs/vercel-blob). Not built here: the local `serve.py`
++ commit flow covers the team's needs.
 
 ## Regenerating templates from the source repo
 

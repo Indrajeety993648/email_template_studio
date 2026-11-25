@@ -15,14 +15,23 @@
     </div>
     <div class="topbar-actions">
       <input id="search" type="search" placeholder="Search templates…" autocomplete="off" />
+      <button id="connect" class="btn">🔌 Connect Claude</button>
       <button id="theme-toggle" class="btn ghost" title="Toggle theme">◐</button>
     </div>
   </header>
 
   <main class="layout">
-    <!-- Sidebar: template list grouped by category -->
-    <nav id="sidebar" class="sidebar" aria-label="Templates">
-      <p class="sidebar-hint">Loading templates…</p>
+    <!-- Sidebar: status filter + template list grouped by category -->
+    <nav class="sidebar" aria-label="Templates">
+      <div class="sidebar-filters" id="filters" role="tablist" aria-label="Approval status">
+        <button class="flt" data-filter="all" aria-selected="true">All <span class="cnt" data-cnt="all">0</span></button>
+        <button class="flt" data-filter="review">For review <span class="cnt" data-cnt="review">0</span></button>
+        <button class="flt" data-filter="approved">Approved <span class="cnt" data-cnt="approved">0</span></button>
+        <button class="flt" data-filter="rejected">Rejected <span class="cnt" data-cnt="rejected">0</span></button>
+      </div>
+      <div class="sidebar-list" id="sidebar-list">
+        <p class="sidebar-hint">Loading templates…</p>
+      </div>
     </nav>
 
     <!-- Editor -->
@@ -44,6 +53,17 @@
         <span>Subject</span>
         <input id="subject" type="text" spellcheck="false" />
       </label>
+
+      <div class="reviewbar">
+        <span class="reviewbar-label">Status</span>
+        <span id="tpl-status" class="status-chip">review</span>
+        <button class="btn ok" id="approve">✓ Approve</button>
+        <button class="btn warn" id="reject">✗ Reject</button>
+        <button class="btn ghost" id="to-review">↩ Mark for review</button>
+        <input id="review-note" class="note-input" placeholder="note (optional)" />
+        <span class="spacer"></span>
+        <button class="btn" id="save-server" hidden>💾 Save to server</button>
+      </div>
 
       <div class="toolbar">
         <button class="btn" id="insert-image">🖼 Insert image</button>
@@ -96,6 +116,41 @@
         embedded inline — fine for previewing, but host large images on a URL for
         real sends.</p>
     </form>
+  </dialog>
+
+  <!-- Connect Claude (MCP) dialog -->
+  <dialog id="mcp-dialog">
+    <div class="mcp-body">
+      <div class="mcp-head">
+        <h3>Connect Claude via MCP</h3>
+        <button class="btn ghost" id="mcp-close" aria-label="Close">✕</button>
+      </div>
+      <p class="mcp-intro">Let Claude browse, edit, and approve these templates. The MCP
+        server reads/writes the same files as this page, so changes stay in sync.</p>
+
+      <ol class="mcp-steps">
+        <li id="mcp-step1"></li>
+
+        <li><strong>Claude Code</strong> — run this once:
+          <div class="copyrow"><pre id="mcp-cli"></pre><button class="btn copybtn" data-copy="mcp-cli">Copy</button></div>
+          <span class="mcp-or">or add a <code>.mcp.json</code> at your repo root:</span>
+          <div class="copyrow"><pre id="mcp-json"></pre><button class="btn copybtn" data-copy="mcp-json">Copy</button></div>
+        </li>
+
+        <li><strong>Claude Desktop</strong> — paste the same <code>mcpServers</code> block into
+          <code>claude_desktop_config.json</code>.</li>
+
+        <li><strong>Restart the client</strong>, then ask things like:
+          <ul class="mcp-asks">
+            <li>“list templates still in review”</li>
+            <li>“show the <code>a2zreach_payment_failed_v1</code> template”</li>
+            <li>“shorten the intro line and approve it”</li>
+          </ul>
+          Tools: <code>list_templates</code>, <code>get_template</code>, <code>update_template</code>,
+          <code>review_template</code>, <code>stats</code>.
+        </li>
+      </ol>
+    </div>
   </dialog>
 
   <script src="app.js"></script>

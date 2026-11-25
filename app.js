@@ -6,6 +6,7 @@
 
 const LS_PREFIX = 'ets:v1:';          // per-template edit store
 const LS_THEME = 'ets:theme';
+const LS_STATUS = 'ets:status';       // {name: status} fallback when no server
 const $ = (sel) => document.querySelector(sel);
 
 const state = {
@@ -18,15 +19,20 @@ const state = {
   selectedImg: null,    // image being resized in edit mode
   overlay: null,        // { box, handle } resize UI in the parent page
   previewRange: null,   // last caret position inside the preview
+  statuses: {},         // name -> "review" | "approved" | "rejected"
+  api: false,           // is the local server API available (shared store)?
+  filter: 'all',        // active status filter
+  info: null,           // { dir, mcp } absolute paths from the server (for the MCP dialog)
 };
+const STATUS_LABEL = { review: 'For review', approved: 'Approved', rejected: 'Rejected' };
 
 /* ---------- boot ---------- */
 init().catch((err) => {
-  $('#sidebar').innerHTML =
+  $('#sidebar-list').innerHTML =
     `<p class="sidebar-hint">Could not load templates.<br><br>` +
     `If you opened this file directly, serve it over HTTP instead:<br>` +
-    `<code>python -m http.server</code> then open ` +
-    `<code>http://localhost:8000/</code>.<br><br>${String(err)}</p>`;
+    `<code>python3 serve.py</code> then open ` +
+    `<code>http://localhost:8098/</code>.<br><br>${String(err)}</p>`;
 });
 
 async function init() {
@@ -38,8 +44,11 @@ async function init() {
   state.manifest = await res.json();
   state.manifest.forEach((t) => (state.byName[t.name] = t));
 
+  await loadStatuses();
   renderSidebar('');
   wireEditor();
+  wireFilters();
+  wireConnect();
 
   $('#search').addEventListener('input', (e) => renderSidebar(e.target.value.trim().toLowerCase()));
 
@@ -48,25 +57,122 @@ async function init() {
   if (hash && state.byName[hash]) selectTemplate(hash);
 }
 
+/* ---------- approval status (shared via serve.py, else localStorage) ---------- */
+async function loadStatuses() {
+  try {
+    const r = await fetch('api/state', { cache: 'no-store' });
+    if (r.ok) {
+      const data = await r.json();
+      state.api = true;
+      state.info = { dir: data.dir, mcp: data.mcp, backend: data.backend };
+      state.statuses = {};
+      for (const [name, rec] of Object.entries(data.statuses || {})) state.statuses[name] = rec.status;
+      $('#save-server').hidden = false;   // server present → content can be saved to it
+      return;
+    }
+  } catch { /* no server — fall back */ }
+  state.api = false;
+  try { state.statuses = JSON.parse(localStorage.getItem(LS_STATUS) || '{}'); } catch { state.statuses = {}; }
+}
+function statusOf(name) { return state.statuses[name] || 'review'; }
+
+async function setStatus(name, status, note) {
+  state.statuses[name] = status;
+  if (state.api) {
+    try {
+      await fetch('api/status', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, status, note: note || '' }) });
+    } catch { markSaved('Could not reach server'); }
+  } else {
+    localStorage.setItem(LS_STATUS, JSON.stringify(state.statuses));
+  }
+  renderSidebar($('#search').value.trim().toLowerCase());
+  if (name === state.current) renderReviewBar(name);
+  markSaved(STATUS_LABEL[status]);
+}
+
+function wireFilters() {
+  document.querySelectorAll('.flt').forEach((b) =>
+    b.addEventListener('click', () => {
+      state.filter = b.dataset.filter;
+      document.querySelectorAll('.flt').forEach((x) =>
+        x.setAttribute('aria-selected', String(x === b)));
+      renderSidebar($('#search').value.trim().toLowerCase());
+    }));
+}
+function updateCounts() {
+  const c = { all: state.manifest.length, review: 0, approved: 0, rejected: 0 };
+  state.manifest.forEach((t) => c[statusOf(t.name)]++);
+  document.querySelectorAll('.cnt').forEach((el) => (el.textContent = c[el.dataset.cnt]));
+}
+
+/* ---------- Connect Claude (MCP) dialog ---------- */
+function wireConnect() {
+  const dlg = $('#mcp-dialog');
+  $('#connect').addEventListener('click', () => { fillMcp(); dlg.showModal(); });
+  $('#mcp-close').addEventListener('click', () => dlg.close());
+  dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });  // click backdrop
+  document.querySelectorAll('.copybtn').forEach((b) =>
+    b.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText($('#' + b.dataset.copy).textContent);
+        const old = b.textContent; b.textContent = 'Copied ✓';
+        setTimeout(() => (b.textContent = old), 1200);
+      } catch { b.textContent = 'Select & copy'; }
+    }));
+}
+function fillMcp() {
+  const live = state.api && !(state.info && state.info.dir);   // Vercel: shared store, no local dir
+  const step1 = $('#mcp-step1');
+  const mcpPath = (state.info && state.info.mcp) || '/ABS/PATH/email-template-studio/mcp/server.py';
+  if (live) {
+    // Deployed, Blob-backed: no local server needed. The MCP still runs locally
+    // (clone the repo for mcp/server.py) but targets this live URL.
+    step1.innerHTML = '<strong>This deployed site is the shared backend</strong> ' +
+      '(Vercel Blob) — no local server needed.';
+    const env = { ETS_URL: location.origin };
+    $('#mcp-cli').textContent =
+      `claude mcp add email-templates \\\n  --env ETS_URL=${location.origin} \\\n  -- python3 ${mcpPath}`;
+    $('#mcp-json').textContent = JSON.stringify(
+      { mcpServers: { 'email-templates': { command: 'python3', args: [mcpPath], env } } }, null, 2);
+    return;
+  }
+  step1.innerHTML = state.api
+    ? '<strong>Keep this local server running</strong> (<code>python3 serve.py</code>) so the ' +
+      'browser and Claude share one state.'
+    : '<strong>⚠ Static copy — no backend.</strong> Approvals stay in this browser and the paths ' +
+      'below are placeholders. Run <code>python3 serve.py</code> locally, or deploy with the ' +
+      'Vercel Blob backend, to share state.';
+  const dir = (state.info && state.info.dir) || '/ABS/PATH/email-template-studio';
+  $('#mcp-cli').textContent =
+    `claude mcp add email-templates \\\n  --env ETS_DIR=${dir} \\\n  -- python3 ${mcpPath}`;
+  $('#mcp-json').textContent = JSON.stringify(
+    { mcpServers: { 'email-templates': { command: 'python3', args: [mcpPath], env: { ETS_DIR: dir } } } },
+    null, 2);
+}
+
 /* ---------- sidebar ---------- */
 function renderSidebar(query) {
-  const nav = $('#sidebar');
+  updateCounts();
+  const nav = $('#sidebar-list');
   const groups = {};
   for (const t of state.manifest) {
+    if (state.filter !== 'all' && statusOf(t.name) !== state.filter) continue;
     if (query && !t.name.toLowerCase().includes(query) &&
         !t.subject.toLowerCase().includes(query) &&
         !t.category.toLowerCase().includes(query)) continue;
     (groups[t.category] ||= []).push(t);
   }
   const cats = Object.keys(groups).sort();
-  if (!cats.length) { nav.innerHTML = `<p class="sidebar-hint">No matches.</p>`; return; }
+  if (!cats.length) { nav.innerHTML = `<p class="sidebar-hint">No templates in this view.</p>`; return; }
 
   nav.innerHTML = cats.map((cat) => {
     const items = groups[cat].map((t) => {
+      const s = statusOf(t.name);
       const edited = localStorage.getItem(LS_PREFIX + t.name) ? ' <span class="edited">●</span>' : '';
       const active = t.name === state.current ? ' active' : '';
       return `<button class="tpl${active}" data-name="${t.name}">
-        <div class="tname">${t.name}${edited}</div>
+        <div class="tname"><span class="sdot ${s}" title="${STATUS_LABEL[s]}"></span>${t.name}${edited}</div>
         <div class="tsub">${escapeHtml(t.subject)}</div>
       </button>`;
     }).join('');
@@ -84,18 +190,25 @@ async function selectTemplate(name) {
   state.current = name;
   location.hash = encodeURIComponent(name);
 
-  const res = await fetch('templates/' + name + '.html');
-  const html = await res.text();
-  state.original = { subject: meta.subject, html };
+  let html = null, subject = meta.subject;
+  if (state.api) {                              // prefer a saved server/Blob override
+    try {
+      const o = await fetch('api/template?name=' + encodeURIComponent(name), { cache: 'no-store' });
+      if (o.ok) { const d = await o.json(); if (typeof d.html === 'string') html = d.html; if (d.subject) subject = d.subject; }
+    } catch { /* fall back to the committed file */ }
+  }
+  if (html == null) html = await (await fetch('templates/' + name + '.html')).text();
+  state.original = { subject, html };
 
   const saved = loadEdit(name);
-  $('#subject').value = saved ? saved.subject : meta.subject;
+  $('#subject').value = saved ? saved.subject : subject;
   $('#code').value = saved ? saved.html : html;
 
   $('#tpl-name').textContent = name;
   const badges = [meta.category];
   if (meta.plan) badges.push(meta.plan);
   $('#tpl-badges').innerHTML = badges.map((b) => `<span class="pill">${b}</span>`).join('');
+  renderReviewBar(name);
 
   $('#empty').hidden = true;
   $('#editor').hidden = false;
@@ -131,6 +244,34 @@ function wireEditor() {
   $('#reset').addEventListener('click', resetTemplate);
   $('#insert-image').addEventListener('click', () => $('#image-dialog').showModal());
   wireImageDialog();
+
+  const note = () => $('#review-note').value.trim();
+  $('#approve').addEventListener('click', () => state.current && setStatus(state.current, 'approved', note()));
+  $('#reject').addEventListener('click', () => state.current && setStatus(state.current, 'rejected', note()));
+  $('#to-review').addEventListener('click', () => state.current && setStatus(state.current, 'review', note()));
+  $('#save-server').addEventListener('click', saveToServer);
+}
+
+function renderReviewBar(name) {
+  const s = statusOf(name);
+  const chip = $('#tpl-status');
+  chip.textContent = STATUS_LABEL[s];
+  chip.className = 'status-chip ' + s;
+  $('#review-note').value = '';
+}
+
+//: Push the current subject+HTML to the local server so the files (and the MCP)
+//: pick up browser edits. Only shown when the server is running.
+async function saveToServer() {
+  if (!state.api || !state.current) return;
+  try {
+    await fetch('api/template', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: state.current, html: $('#code').value, subject: $('#subject').value }) });
+    state.original = { subject: $('#subject').value, html: $('#code').value };
+    localStorage.removeItem(LS_PREFIX + state.current);  // saved to source → no local-only diff
+    renderSidebar($('#search').value.trim().toLowerCase());
+    markSaved('Saved to server');
+  } catch { markSaved('Could not reach server'); }
 }
 
 function setMode(mode) {

@@ -1,0 +1,9 @@
+{
+  "name": "email-template-studio",
+  "private": true,
+  "type": "module",
+  "description": "Serverless API (Vercel Functions + Blob) for the Email Template Studio approval workflow.",
+  "dependencies": {
+    "@vercel/blob": "^0.27.0"
+  }
+}
