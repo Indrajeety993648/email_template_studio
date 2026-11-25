@@ -1,0 +1,69 @@
+<!-- Spotlit Email Header — shared across all templates.
+     Change this file once → all templates update on next assemble.py run.
+     Brand: the Spotlit palette (ink #11221d, green #267659, cream #f5f6ee), as on
+     the site; Manrope where the client loads web fonts, else the system stack. -->
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet"></head>
+<body style="margin:0;padding:0;background:#f5f6ee;font-family:Manrope,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;">
+<div style="display:none;font-size:1px;color:#f3f4f6;line-height:1px;max-height:0;max-width:0;opacity:0;overflow:hidden;">{{summary_line}}&#847;&zwnj;&nbsp;&#8199;&shy;&#847;&zwnj;&nbsp;&#8199;&shy;&#847;&zwnj;&nbsp;&#8199;&shy;&#847;&zwnj;&nbsp;&#8199;&shy;&#847;&zwnj;&nbsp;&#8199;&shy;&#847;&zwnj;&nbsp;&#8199;&shy;&#847;&zwnj;&nbsp;&#8199;&shy;&#847;&zwnj;&nbsp;&#8199;&shy;&#847;&zwnj;&nbsp;&#8199;&shy;&#847;&zwnj;&nbsp;&#8199;&shy;&#847;&zwnj;&nbsp;&#8199;&shy;&#847;&zwnj;&nbsp;&#8199;&shy;&#847;&zwnj;&nbsp;&#8199;&shy;&#847;&zwnj;&nbsp;&#8199;&shy;&#847;&zwnj;&nbsp;&#8199;&shy;&#847;&zwnj;&nbsp;&#8199;&shy;&#847;&zwnj;&nbsp;&#8199;&shy;&#847;&zwnj;&nbsp;&#8199;&shy;&#847;&zwnj;&nbsp;&#8199;&shy;&#847;&zwnj;&nbsp;&#8199;&shy;&#847;&zwnj;&nbsp;&#8199;&shy;&#847;&zwnj;&nbsp;&#8199;&shy;&#847;&zwnj;&nbsp;&#8199;&shy;&#847;&zwnj;&nbsp;&#8199;&shy;&#847;&zwnj;&nbsp;&#8199;&shy;&#847;&zwnj;&nbsp;&#8199;&shy;&#847;&zwnj;&nbsp;&#8199;&shy;&#847;&zwnj;&nbsp;&#8199;&shy;&#847;&zwnj;&nbsp;&#8199;&shy;&#847;&zwnj;&nbsp;&#8199;&shy;&#847;&zwnj;&nbsp;&#8199;&shy;&#847;&zwnj;&nbsp;&#8199;&shy;&#847;&zwnj;&nbsp;&#8199;&shy;&#847;&zwnj;&nbsp;&#8199;&shy;&#847;&zwnj;&nbsp;&#8199;&shy;&#847;&zwnj;&nbsp;&#8199;&shy;&#847;&zwnj;&nbsp;&#8199;&shy;&#847;&zwnj;&nbsp;&#8199;&shy;&#847;&zwnj;&nbsp;&#8199;&shy;&#847;&zwnj;&nbsp;&#8199;&shy;&#847;&zwnj;&nbsp;&#8199;&shy;&#847;&zwnj;&nbsp;&#8199;&shy;&#847;&zwnj;&nbsp;&#8199;&shy;&#847;&zwnj;&nbsp;&#8199;&shy;&#847;&zwnj;&nbsp;&#8199;&shy;&#847;&zwnj;&nbsp;&#8199;&shy;&#847;&zwnj;&nbsp;&#8199;&shy;&#847;&zwnj;&nbsp;&#8199;&shy;&#847;&zwnj;&nbsp;&#8199;&shy;&#847;&zwnj;&nbsp;&#8199;&shy;&#847;&zwnj;&nbsp;&#8199;&shy;&#847;&zwnj;&nbsp;&#8199;&shy;&#847;&zwnj;&nbsp;&#8199;&shy;&#847;&zwnj;&nbsp;&#8199;&shy;&#847;&zwnj;&nbsp;&#8199;&shy;&#847;&zwnj;&nbsp;&#8199;&shy;&#847;&zwnj;&nbsp;&#8199;&shy;&#847;&zwnj;&nbsp;&#8199;&shy;&#847;&zwnj;&nbsp;&#8199;&shy;&#847;&zwnj;&nbsp;&#8199;&shy;</div>
+
+<table width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f5f6ee;padding:24px 16px;">
+<tr><td align="center">
+<table width="600" cellpadding="0" cellspacing="0" border="0" style="max-width:600px;width:100%;background:#ffffff;border-radius:12px;overflow:hidden;">
+  <!-- Header row -->
+  <tr><td style="padding:24px 32px;text-align:center;border-bottom:1px solid #dce6d9">
+    <table cellpadding="0" cellspacing="0" border="0" align="center">
+      <tr><td style="text-align:center">
+        <!-- PNG, not SVG: Gmail/Outlook/Yahoo won't render SVG. The alt text is
+             load-bearing — most clients block images until the reader allows
+             them, and the header must still read "Spotlit" when they do. ?v= is the cache key: the
+             logo was redrawn 2026-10-23 (v2), 2026-10-25 (v3) and for the Spotlit logo 2026-11-06 (v4), and proxies cache by URL. -->
+        <a href="https://www.usespotlit.ai/app" style="text-decoration:none"><img src="https://www.usespotlit.ai/brand/logo-email-2x.png?v=4" alt="Spotlit" width="200" style="display:block;border:0;outline:none;width:200px;max-width:100%;height:auto;margin:0 auto;font-size:22px;font-weight:800;color:#11221d"></a>
+      </td></tr>
+      <tr><td style="font-size:11px;color:#7d947b;padding-top:4px;letter-spacing:0.04em">AI search visibility for growing brands.</td></tr>
+    </table>
+  </td></tr>
+  <!-- Body begins (closed by _footer.html) -->
+  <tr><td style="padding:24px 32px;">
+<!-- body_daily_digest.html — scheduled.daily_digest -->
+<p style="margin:0 0 12px;color:#27533f;font-size:15px;font-weight:700;">Your daily Spotlit digest — {{date_label}}</p>
+<p style="margin:0 0 20px;color:#27533f;font-size:14px;line-height:1.6">{{summary_line}}</p>
+<div style="text-align:center;padding:12px 0">
+  <a href="{{dashboard_url}}" style="display:inline-block;background:#11221d;color:#ffffff;text-decoration:none;padding:12px 28px;border-radius:100px;font-size:14px;font-weight:700;">Open Dashboard →</a>
+</div>
+<p style="margin:16px 0 0;color:#7d947b;font-size:12px;text-align:center;">Estimated time: ~5 minutes to review today's changes.</p>
+<!-- Spotlit Email Footer — shared across all templates.
+     Change this file once → all templates update on next assemble.py run. -->
+  </td></tr>
+  <!-- Footer row -->
+  <tr><td style="padding:0 32px"><div style="border-top:2px solid #11221d"></div></td></tr>
+  <tr><td style="padding:24px 32px;text-align:center">
+    <div style="font-size:22px;font-weight:800;color:#11221d;margin-bottom:4px">Spotlit</div>
+    <!-- Social icons removed 2026-09-22: x.com/a2zreach,
+         youtube.com/@a2zreach and linkedin.com/company/a2zreach all
+         404. A footer icon that leads nowhere is worse than none,
+         and dead links hurt deliverability. -->
+    <!-- Tagline -->
+    <div style="padding-top:12px;font-size:12px;color:#267659;font-weight:600">AI search visibility for growing brands.</div>
+    <!-- Links -->
+    <div style="padding-top:10px;font-size:11px;color:#7d947b;line-height:1.8">
+      <a href="https://www.usespotlit.ai/docs" style="color:#657660;text-decoration:none">Help center</a> &nbsp;·&nbsp;
+      <a href="https://www.usespotlit.ai/contact" style="color:#657660;text-decoration:none">Contact us</a> &nbsp;·&nbsp;
+      <a href="https://www.usespotlit.ai/privacy" style="color:#657660;text-decoration:none">Privacy policy</a>
+    </div>
+    <!-- Replies reach nobody, so say so and point at the site. -->
+    <div style="padding-top:6px;font-size:10px;color:#d1d5db">
+      This mailbox isn't monitored. <a href="https://www.usespotlit.ai/contact" style="color:#d1d5db;text-decoration:underline">Get in touch here</a>.
+    </div>
+    <!-- Legal (CAN-SPAM) -->
+    <div style="padding-top:8px;font-size:10px;color:#d1d5db;line-height:1.6">
+      Spotlit is operated by Dhatri AI Corp · 522 W Riverside Ave, Spokane, WA 99201-0581<br>
+      © 2026 Dhatri AI Corp. All rights reserved.
+    </div>
+  </td></tr>
+</table>
+</td></tr>
+</table>
+</body>
+</html>

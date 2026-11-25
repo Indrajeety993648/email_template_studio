@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Email Template Studio — Spotlit</title>
+  <meta name="description" content="Browse and edit Spotlit's transactional email templates." />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="dot"></span>
+      <span>Email Template Studio</span>
+    </div>
+    <div class="topbar-actions">
+      <input id="search" type="search" placeholder="Search templates…" autocomplete="off" />
+      <button id="theme-toggle" class="btn ghost" title="Toggle theme">◐</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <!-- Sidebar: template list grouped by category -->
+    <nav id="sidebar" class="sidebar" aria-label="Templates">
+      <p class="sidebar-hint">Loading templates…</p>
+    </nav>
+
+    <!-- Editor -->
+    <section class="editor" id="editor" hidden>
+      <div class="editor-head">
+        <div class="editor-title">
+          <code id="tpl-name"></code>
+          <span id="tpl-badges"></span>
+        </div>
+        <div class="viewmodes" role="tablist" aria-label="View mode">
+          <button class="vm" data-mode="split" aria-selected="true">Split</button>
+          <button class="vm" data-mode="code">Code</button>
+          <button class="vm" data-mode="preview">Preview</button>
+          <button class="vm" data-mode="edit">✎ Edit on page</button>
+        </div>
+      </div>
+
+      <label class="subject-row">
+        <span>Subject</span>
+        <input id="subject" type="text" spellcheck="false" />
+      </label>
+
+      <div class="toolbar">
+        <button class="btn" id="insert-image">🖼 Insert image</button>
+        <button class="btn" id="copy">Copy HTML</button>
+        <button class="btn" id="download">Download .html</button>
+        <span class="spacer"></span>
+        <span id="saved" class="saved-note"></span>
+        <button class="btn ghost danger" id="reset">Reset to original</button>
+      </div>
+
+      <div class="panes" id="panes">
+        <div class="pane code-pane">
+          <textarea id="code" spellcheck="false" wrap="off"
+            placeholder="Select a template to edit its HTML…"></textarea>
+        </div>
+        <div class="pane preview-pane">
+          <iframe id="preview" title="Preview" sandbox="allow-same-origin"></iframe>
+        </div>
+      </div>
+    </section>
+
+    <section class="empty" id="empty">
+      <div>
+        <h1>Email Template Studio</h1>
+        <p>Pick a template on the left to view and edit it. Edits are saved in your
+           browser; use <strong>Download</strong> to export the HTML and commit it back.</p>
+      </div>
+    </section>
+  </main>
+
+  <!-- Insert image dialog -->
+  <dialog id="image-dialog">
+    <form method="dialog" class="img-form">
+      <h3>Insert image</h3>
+      <label>Image URL
+        <input id="img-url" type="url" placeholder="https://…/logo.png" />
+      </label>
+      <p class="or">— or —</p>
+      <label>Upload a file (embedded as data URI)
+        <input id="img-file" type="file" accept="image/*" />
+      </label>
+      <label>Alt text
+        <input id="img-alt" type="text" placeholder="Describe the image" />
+      </label>
+      <div class="img-actions">
+        <button value="cancel" class="btn ghost">Cancel</button>
+        <button value="insert" class="btn primary" id="img-insert">Insert</button>
+      </div>
+      <p class="img-hint">Inserted at the cursor in the HTML. Uploaded files are
+        embedded inline — fine for previewing, but host large images on a URL for
+        real sends.</p>
+    </form>
+  </dialog>
+
+  <script src="app.js"></script>
+</body>
+</html>

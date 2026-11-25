@@ -1,0 +1,422 @@
+[
+  {
+    "name": "a2zreach_agent_intro_content_v1",
+    "subject": "Meet your Content Agent",
+    "category": "Agent intros",
+    "plan": null,
+    "source": "a2z-emails-feature"
+  },
+  {
+    "name": "a2zreach_agent_intro_outreach_v1",
+    "subject": "Meet your Outreach Agent",
+    "category": "Agent intros",
+    "plan": null,
+    "source": "a2z-emails-feature"
+  },
+  {
+    "name": "a2zreach_agent_intro_reddit_v1",
+    "subject": "Meet your Reddit Agent",
+    "category": "Agent intros",
+    "plan": null,
+    "source": "a2z-emails-feature"
+  },
+  {
+    "name": "a2zreach_agent_intro_seo_v1",
+    "subject": "Meet your SEO Agent",
+    "category": "Agent intros",
+    "plan": null,
+    "source": "a2z-emails-feature"
+  },
+  {
+    "name": "a2zreach_action_available_v1",
+    "subject": "New action available for {{brand_name}}",
+    "category": "Alerts & reports",
+    "plan": null,
+    "source": "legacy-html"
+  },
+  {
+    "name": "a2zreach_actions_digest_v1",
+    "subject": "Your weekly actions digest — {{week_label}}",
+    "category": "Alerts & reports",
+    "plan": null,
+    "source": "legacy-html"
+  },
+  {
+    "name": "a2zreach_alert_v1",
+    "subject": "⚠️ Alert: {{brand_name}} visibility issue",
+    "category": "Alerts & reports",
+    "plan": null,
+    "source": "legacy-html"
+  },
+  {
+    "name": "a2zreach_daily_digest_v1",
+    "subject": "Your daily Spotlit digest",
+    "category": "Alerts & reports",
+    "plan": null,
+    "source": "legacy-html"
+  },
+  {
+    "name": "a2zreach_report_ready_v1",
+    "subject": "Your {{brand_name}} report is ready",
+    "category": "Alerts & reports",
+    "plan": null,
+    "source": "legacy-html"
+  },
+  {
+    "name": "a2zreach_visibility_drop_v1",
+    "subject": "{{brand_name}} visibility dropped {{drop_pct}}%",
+    "category": "Alerts & reports",
+    "plan": null,
+    "source": "legacy-html"
+  },
+  {
+    "name": "a2zreach_weekly_report_v1",
+    "subject": "Your weekly AI visibility report — {{week_label}}",
+    "category": "Alerts & reports",
+    "plan": null,
+    "source": "legacy-html"
+  },
+  {
+    "name": "a2zreach_account_exists_v1",
+    "subject": "Welcome back to Spotlit",
+    "category": "Auth & account",
+    "plan": null,
+    "source": "a2z-emails"
+  },
+  {
+    "name": "a2zreach_org_invitation_v1",
+    "subject": "{{inviter_email}} invited you to {{org_name}} on Spotlit",
+    "category": "Auth & account",
+    "plan": null,
+    "source": "a2z-emails"
+  },
+  {
+    "name": "a2zreach_password_changed_v1",
+    "subject": "Your Spotlit password was changed",
+    "category": "Auth & account",
+    "plan": null,
+    "source": "a2z-emails"
+  },
+  {
+    "name": "a2zreach_marketing_nurture_v1",
+    "subject": "Getting more from Spotlit",
+    "category": "Marketing",
+    "plan": null,
+    "source": "legacy-html"
+  },
+  {
+    "name": "a2zreach_marketing_reengagement_v1",
+    "subject": "We miss you, {{user_name}}",
+    "category": "Marketing",
+    "plan": null,
+    "source": "legacy-html"
+  },
+  {
+    "name": "a2zreach_card_expiring_v1",
+    "subject": "Your card expires before {{brand_name}}'s next charge",
+    "category": "Payments",
+    "plan": null,
+    "source": "a2z-emails"
+  },
+  {
+    "name": "a2zreach_payment_action_required_v1",
+    "subject": "Confirm your payment to keep {{brand_name}} running",
+    "category": "Payments",
+    "plan": null,
+    "source": "a2z-emails"
+  },
+  {
+    "name": "a2zreach_payment_failed_v1",
+    "subject": "Action needed: payment failed for {{brand_name}}",
+    "category": "Payments",
+    "plan": null,
+    "source": "a2z-emails"
+  },
+  {
+    "name": "a2zreach_payment_final_notice_agency_v1",
+    "subject": "Final notice: {{brand_name}} tracking pauses {{access_ends_on}}",
+    "category": "Payments",
+    "plan": "agency",
+    "source": "a2z-emails-plan"
+  },
+  {
+    "name": "a2zreach_payment_final_notice_enterprise_v1",
+    "subject": "Final notice: {{brand_name}} tracking pauses {{access_ends_on}}",
+    "category": "Payments",
+    "plan": "enterprise",
+    "source": "a2z-emails-plan"
+  },
+  {
+    "name": "a2zreach_payment_final_notice_growth_v1",
+    "subject": "Final notice: {{brand_name}} tracking pauses {{access_ends_on}}",
+    "category": "Payments",
+    "plan": "growth",
+    "source": "a2z-emails-plan"
+  },
+  {
+    "name": "a2zreach_payment_final_notice_starter_v1",
+    "subject": "Final notice: {{brand_name}} tracking pauses {{access_ends_on}}",
+    "category": "Payments",
+    "plan": "starter",
+    "source": "a2z-emails-plan"
+  },
+  {
+    "name": "a2zreach_payment_final_notice_v1",
+    "subject": "Final notice: {{brand_name}} tracking pauses {{access_ends_on}}",
+    "category": "Payments",
+    "plan": null,
+    "source": "a2z-emails"
+  },
+  {
+    "name": "a2zreach_payment_method_updated_v1",
+    "subject": "Payment method updated for {{brand_name}}",
+    "category": "Payments",
+    "plan": null,
+    "source": "a2z-emails"
+  },
+  {
+    "name": "a2zreach_payment_success_v1",
+    "subject": "Payment received — {{brand_name}} is on {{plan_name}}",
+    "category": "Payments",
+    "plan": null,
+    "source": "a2z-emails"
+  },
+  {
+    "name": "a2zreach_refund_issued_v1",
+    "subject": "Refund issued — {{amount}} back to your card",
+    "category": "Payments",
+    "plan": null,
+    "source": "a2z-emails"
+  },
+  {
+    "name": "a2zreach_renewal_upcoming_v1",
+    "subject": "{{brand_name}} renews {{renewal_date}} — {{amount}}",
+    "category": "Payments",
+    "plan": null,
+    "source": "a2z-emails"
+  },
+  {
+    "name": "a2zreach_plan_downgrade_scheduled_v1",
+    "subject": "{{brand_name}} moves to {{new_plan}} on {{starts_on}}",
+    "category": "Plan changes",
+    "plan": null,
+    "source": "a2z-emails"
+  },
+  {
+    "name": "a2zreach_plan_downgraded_v1",
+    "subject": "{{brand_name}} is now on {{new_plan}}",
+    "category": "Plan changes",
+    "plan": null,
+    "source": "a2z-emails"
+  },
+  {
+    "name": "a2zreach_plan_upgraded_v1",
+    "subject": "{{brand_name}} is now on {{new_plan}}",
+    "category": "Plan changes",
+    "plan": null,
+    "source": "a2z-emails"
+  },
+  {
+    "name": "a2zreach_subscription_canceled_agency_v1",
+    "subject": "Cancellation confirmed — access until {{access_ends_on}}",
+    "category": "Subscription lifecycle",
+    "plan": "agency",
+    "source": "a2z-emails-plan"
+  },
+  {
+    "name": "a2zreach_subscription_canceled_enterprise_v1",
+    "subject": "Cancellation confirmed — access until {{access_ends_on}}",
+    "category": "Subscription lifecycle",
+    "plan": "enterprise",
+    "source": "a2z-emails-plan"
+  },
+  {
+    "name": "a2zreach_subscription_canceled_growth_v1",
+    "subject": "Cancellation confirmed — access until {{access_ends_on}}",
+    "category": "Subscription lifecycle",
+    "plan": "growth",
+    "source": "a2z-emails-plan"
+  },
+  {
+    "name": "a2zreach_subscription_canceled_starter_v1",
+    "subject": "Cancellation confirmed — access until {{access_ends_on}}",
+    "category": "Subscription lifecycle",
+    "plan": "starter",
+    "source": "a2z-emails-plan"
+  },
+  {
+    "name": "a2zreach_subscription_canceled_v1",
+    "subject": "Cancellation confirmed — access until {{access_ends_on}}",
+    "category": "Subscription lifecycle",
+    "plan": null,
+    "source": "a2z-emails"
+  },
+  {
+    "name": "a2zreach_subscription_ended_agency_v1",
+    "subject": "{{brand_name}} tracking has stopped",
+    "category": "Subscription lifecycle",
+    "plan": "agency",
+    "source": "a2z-emails-plan"
+  },
+  {
+    "name": "a2zreach_subscription_ended_enterprise_v1",
+    "subject": "{{brand_name}} tracking has stopped",
+    "category": "Subscription lifecycle",
+    "plan": "enterprise",
+    "source": "a2z-emails-plan"
+  },
+  {
+    "name": "a2zreach_subscription_ended_growth_v1",
+    "subject": "{{brand_name}} tracking has stopped",
+    "category": "Subscription lifecycle",
+    "plan": "growth",
+    "source": "a2z-emails-plan"
+  },
+  {
+    "name": "a2zreach_subscription_ended_starter_v1",
+    "subject": "{{brand_name}} tracking has stopped",
+    "category": "Subscription lifecycle",
+    "plan": "starter",
+    "source": "a2z-emails-plan"
+  },
+  {
+    "name": "a2zreach_subscription_ended_v1",
+    "subject": "{{brand_name}} tracking has stopped",
+    "category": "Subscription lifecycle",
+    "plan": null,
+    "source": "a2z-emails"
+  },
+  {
+    "name": "a2zreach_subscription_resumed_agency_v1",
+    "subject": "{{brand_name}} is active again on {{plan_name}}",
+    "category": "Subscription lifecycle",
+    "plan": "agency",
+    "source": "a2z-emails-plan"
+  },
+  {
+    "name": "a2zreach_subscription_resumed_enterprise_v1",
+    "subject": "{{brand_name}} is active again on {{plan_name}}",
+    "category": "Subscription lifecycle",
+    "plan": "enterprise",
+    "source": "a2z-emails-plan"
+  },
+  {
+    "name": "a2zreach_subscription_resumed_growth_v1",
+    "subject": "{{brand_name}} is active again on {{plan_name}}",
+    "category": "Subscription lifecycle",
+    "plan": "growth",
+    "source": "a2z-emails-plan"
+  },
+  {
+    "name": "a2zreach_subscription_resumed_starter_v1",
+    "subject": "{{brand_name}} is active again on {{plan_name}}",
+    "category": "Subscription lifecycle",
+    "plan": "starter",
+    "source": "a2z-emails-plan"
+  },
+  {
+    "name": "a2zreach_subscription_resumed_v1",
+    "subject": "{{brand_name}} is active again on {{plan_name}}",
+    "category": "Subscription lifecycle",
+    "plan": null,
+    "source": "a2z-emails"
+  },
+  {
+    "name": "a2zreach_trial_expiry_v1",
+    "subject": "{{brand_name}}: your trial ends {{when_label}}",
+    "category": "Trials",
+    "plan": null,
+    "source": "a2z-emails"
+  },
+  {
+    "name": "a2zreach_trial_started_agency_v1",
+    "subject": "Your {{brand_name}} trial is running — {{trial_length}}",
+    "category": "Trials",
+    "plan": "agency",
+    "source": "a2z-emails-plan"
+  },
+  {
+    "name": "a2zreach_trial_started_enterprise_v1",
+    "subject": "Your {{brand_name}} trial is running — {{trial_length}}",
+    "category": "Trials",
+    "plan": "enterprise",
+    "source": "a2z-emails-plan"
+  },
+  {
+    "name": "a2zreach_trial_started_growth_v1",
+    "subject": "Your {{brand_name}} trial is running — {{trial_length}}",
+    "category": "Trials",
+    "plan": "growth",
+    "source": "a2z-emails-plan"
+  },
+  {
+    "name": "a2zreach_trial_started_starter_v1",
+    "subject": "Your {{brand_name}} trial is running — {{trial_length}}",
+    "category": "Trials",
+    "plan": "starter",
+    "source": "a2z-emails-plan"
+  },
+  {
+    "name": "a2zreach_trial_started_v1",
+    "subject": "Your {{brand_name}} trial is running — {{trial_length}}",
+    "category": "Trials",
+    "plan": null,
+    "source": "a2z-emails"
+  },
+  {
+    "name": "a2zreach_quota_reached_v1",
+    "subject": "{{brand_name}} has used all {{limit_count}} {{resource_label}}",
+    "category": "Usage & limits",
+    "plan": null,
+    "source": "a2z-emails"
+  },
+  {
+    "name": "a2zreach_welcome_agency_v1",
+    "subject": "Welcome to Spotlit, {{brand_name}}",
+    "category": "Welcome",
+    "plan": "agency",
+    "source": "a2z-emails-feature"
+  },
+  {
+    "name": "a2zreach_welcome_enterprise_v1",
+    "subject": "Welcome to Spotlit, {{brand_name}}",
+    "category": "Welcome",
+    "plan": "enterprise",
+    "source": "a2z-emails-feature"
+  },
+  {
+    "name": "a2zreach_welcome_free_v1",
+    "subject": "Welcome to Spotlit, {{brand_name}}",
+    "category": "Welcome",
+    "plan": "free",
+    "source": "a2z-emails-feature"
+  },
+  {
+    "name": "a2zreach_welcome_growth_v1",
+    "subject": "Welcome to Spotlit, {{brand_name}}",
+    "category": "Welcome",
+    "plan": "growth",
+    "source": "a2z-emails-feature"
+  },
+  {
+    "name": "a2zreach_welcome_starter_v1",
+    "subject": "Welcome to Spotlit, {{brand_name}}",
+    "category": "Welcome",
+    "plan": "starter",
+    "source": "a2z-emails-feature"
+  },
+  {
+    "name": "a2zreach_welcome_v1",
+    "subject": "Welcome to Spotlit, {{brand_name}}!",
+    "category": "Welcome",
+    "plan": null,
+    "source": "legacy-html"
+  },
+  {
+    "name": "a2zreach_welcome_v2",
+    "subject": "Welcome to Spotlit, {{brand_name}}",
+    "category": "Welcome",
+    "plan": null,
+    "source": "a2z-emails-feature"
+  }
+]
