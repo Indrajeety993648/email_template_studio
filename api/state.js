@@ -1,6 +1,6 @@
-// GET /api/state  → { statuses, backend }
+// GET /api/state  → { statuses, manifest, auth, backend }
 // Same shape the browser and the MCP expect from serve.py locally.
-import { readStatus } from '../lib/store.js';
+import { readStatus, manifest } from '../lib/store.js';
 
 export default async function handler(req, res) {
   // Names-only diagnostic (no secret values) to confirm the Redis REST env exists.
@@ -11,9 +11,11 @@ export default async function handler(req, res) {
     return res.status(200).json({ redis_env_names: names, has_url: !!url, has_token: !!token });
   }
   try {
-    const statuses = await readStatus();
+    const [statuses, rows] = await Promise.all([readStatus(), manifest()]);
     res.setHeader('Cache-Control', 'no-store');
-    res.status(200).json({ statuses, backend: 'upstash-redis' });
+    // auth: true when writes need the team access code (x-studio-token).
+    res.status(200).json({ statuses, manifest: rows, auth: !!process.env.STUDIO_WRITE_TOKEN,
+      backend: 'upstash-redis' });
   } catch (e) {
     res.status(500).json({ error: String(e) });
   }

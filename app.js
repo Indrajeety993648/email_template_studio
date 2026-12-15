@@ -7,6 +7,7 @@
 const LS_PREFIX = 'ets:v1:';          // per-template edit store
 const LS_THEME = 'ets:theme';
 const LS_STATUS = 'ets:status';       // {name: status} fallback when no server
+const LS_TOKEN = 'ets:token';         // team access code (STUDIO_WRITE_TOKEN), if the site needs one
 const $ = (sel) => document.querySelector(sel);
 
 const state = {
@@ -39,22 +40,48 @@ async function init() {
   applyTheme(localStorage.getItem(LS_THEME) || 'light');
   $('#theme-toggle').addEventListener('click', toggleTheme);
 
-  const res = await fetch('manifest.json');
-  if (!res.ok) throw new Error('manifest.json ' + res.status);
-  state.manifest = await res.json();
-  state.manifest.forEach((t) => (state.byName[t.name] = t));
-
-  await loadStatuses();
+  await loadAll();
   renderSidebar('');
   wireEditor();
   wireFilters();
   wireConnect();
+  wireAddDelete();
 
   $('#search').addEventListener('input', (e) => renderSidebar(e.target.value.trim().toLowerCase()));
 
   // Deep link via #template-name
   const hash = decodeURIComponent(location.hash.slice(1));
   if (hash && state.byName[hash]) selectTemplate(hash);
+}
+
+//: Template list + statuses. The live site's /api/state carries the list (with
+//: added/removed templates); locally serve.py rewrites manifest.json itself.
+async function loadAll() {
+  state.manifest = null;
+  await loadStatuses();
+  if (!state.manifest) {
+    const res = await fetch('manifest.json', { cache: 'no-store' });
+    if (!res.ok) throw new Error('manifest.json ' + res.status);
+    state.manifest = await res.json();
+  }
+  state.byName = {};
+  state.manifest.forEach((t) => (state.byName[t.name] = t));
+}
+
+//: Write to the API, sending the team access code; on 401 ask for it once.
+async function apiSend(url, method, body) {
+  const headers = { 'Content-Type': 'application/json' };
+  const tok = localStorage.getItem(LS_TOKEN);
+  if (tok) headers['x-studio-token'] = tok;
+  const r = await fetch(url, { method, headers, body: body ? JSON.stringify(body) : undefined });
+  if (r.status !== 401) return r;
+  const t = prompt(tok ? 'That access code was not accepted. Team access code:' : 'Team access code (ask the studio owner):');
+  if (!t) return r;
+  localStorage.setItem(LS_TOKEN, t.trim());
+  return apiSend(url, method, body);
+}
+async function apiError(r) {
+  try { return (await r.json()).error || r.status; } catch { return r.status; }
 }
 
 /* ---------- approval status (shared via serve.py, else localStorage) ---------- */
@@ -64,10 +91,13 @@ async function loadStatuses() {
     if (r.ok) {
       const data = await r.json();
       state.api = true;
-      state.info = { dir: data.dir, mcp: data.mcp, backend: data.backend };
+      state.info = { dir: data.dir, mcp: data.mcp, backend: data.backend, auth: data.auth };
+      if (Array.isArray(data.manifest)) state.manifest = data.manifest;
       state.statuses = {};
       for (const [name, rec] of Object.entries(data.statuses || {})) state.statuses[name] = rec.status;
       $('#save-server').hidden = false;   // server present → content can be saved to it
+      $('#new-tpl').hidden = false;       // …and templates can be added / removed
+      $('#delete-tpl').hidden = false;
       return;
     }
   } catch { /* no server — fall back */ }
@@ -80,8 +110,8 @@ async function setStatus(name, status, note) {
   state.statuses[name] = status;
   if (state.api) {
     try {
-      await fetch('api/status', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name, status, note: note || '' }) });
+      const r = await apiSend('api/status', 'POST', { name, status, note: note || '' });
+      if (!r.ok) return markSaved('Not saved: ' + (await apiError(r)));
     } catch { markSaved('Could not reach server'); }
   } else {
     localStorage.setItem(LS_STATUS, JSON.stringify(state.statuses));
@@ -129,11 +159,16 @@ function fillMcp() {
     // Deployed + Blob-backed: a HOSTED MCP at /api/mcp. Just a URL — no clone,
     // no Python, no path. This is the copy-paste-and-it-works path.
     const url = location.origin + '/api/mcp';
+    const auth = state.info && state.info.auth;
+    const code = localStorage.getItem(LS_TOKEN) || '<team access code>';
     step1.innerHTML = '<strong>Nothing to install</strong> — it’s a hosted MCP on this site. ' +
-      'Paste the command below into Claude Code (or add the URL as a connector in Claude Desktop / claude.ai).';
-    $('#mcp-cli').textContent = `claude mcp add --transport http email-templates ${url}`;
-    $('#mcp-json').textContent = JSON.stringify(
-      { mcpServers: { 'email-templates': { type: 'http', url } } }, null, 2);
+      'Paste the command below into Claude Code (or add the URL as a connector in Claude Desktop / claude.ai).' +
+      (auth ? ' Changes need the <strong>team access code</strong> (it’s in the header below).' : '');
+    $('#mcp-cli').textContent = `claude mcp add --transport http email-templates ${url}` +
+      (auth ? ` \\\n  --header "x-studio-token: ${code}"` : '');
+    const server = { type: 'http', url };
+    if (auth) server.headers = { 'x-studio-token': code };
+    $('#mcp-json').textContent = JSON.stringify({ mcpServers: { 'email-templates': server } }, null, 2);
     return;
   }
   step1.innerHTML = state.api
@@ -175,7 +210,7 @@ function renderSidebar(query) {
         <div class="tsub">${escapeHtml(t.subject)}</div>
       </button>`;
     }).join('');
-    return `<div class="cat">${cat}</div>${items}`;
+    return `<div class="cat">${escapeHtml(cat)}</div>${items}`;
   }).join('');
 
   nav.querySelectorAll('.tpl').forEach((b) =>
@@ -206,7 +241,7 @@ async function selectTemplate(name) {
   $('#tpl-name').textContent = name;
   const badges = [meta.category];
   if (meta.plan) badges.push(meta.plan);
-  $('#tpl-badges').innerHTML = badges.map((b) => `<span class="pill">${b}</span>`).join('');
+  $('#tpl-badges').innerHTML = badges.map((b) => `<span class="pill">${escapeHtml(b)}</span>`).join('');
   renderReviewBar(name);
 
   $('#empty').hidden = true;
@@ -214,6 +249,46 @@ async function selectTemplate(name) {
   renderSidebar($('#search').value.trim().toLowerCase());
   updatePreview();
   markSaved(saved ? 'Edited copy loaded' : '');
+}
+
+/* ---------- add / delete templates ---------- */
+function wireAddDelete() {
+  const dlg = $('#new-dialog');
+  const query = () => $('#search').value.trim().toLowerCase();
+  $('#new-tpl').addEventListener('click', () => {
+    const cats = [...new Set(state.manifest.map((t) => t.category))].sort();
+    $('#cat-list').innerHTML = cats.map((c) => `<option value="${escapeAttr(c)}">`).join('');
+    $('#new-copy').disabled = !state.current;
+    $('#new-copy').checked = !!state.current;
+    dlg.returnValue = '';
+    dlg.showModal();
+  });
+  dlg.addEventListener('close', async () => {
+    if (dlg.returnValue !== 'create') return;
+    const name = $('#new-name').value.trim();
+    const body = { create: true, name, subject: $('#new-subject').value.trim(),
+      category: $('#new-category').value.trim() || 'Custom' };
+    if ($('#new-copy').checked && state.current) body.html = $('#code').value;
+    const r = await apiSend('api/template', 'POST', body);
+    if (!r.ok) { alert('Could not create template: ' + (await apiError(r))); return; }
+    dlg.querySelector('form').reset();
+    await loadAll();
+    renderSidebar(query());
+    selectTemplate(name);
+  });
+  $('#delete-tpl').addEventListener('click', async () => {
+    const name = state.current;
+    if (!name || !confirm(`Delete "${name}" for everyone? This removes it from the studio.`)) return;
+    const r = await apiSend('api/template?name=' + encodeURIComponent(name), 'DELETE');
+    if (!r.ok) { markSaved('Not deleted: ' + (await apiError(r))); return; }
+    localStorage.removeItem(LS_PREFIX + name);
+    state.current = null;
+    history.replaceState(null, '', location.pathname);
+    $('#editor').hidden = true;
+    $('#empty').hidden = false;
+    await loadAll();
+    renderSidebar(query());
+  });
 }
 
 /* ---------- editor wiring ---------- */
@@ -264,8 +339,9 @@ function renderReviewBar(name) {
 async function saveToServer() {
   if (!state.api || !state.current) return;
   try {
-    await fetch('api/template', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name: state.current, html: $('#code').value, subject: $('#subject').value }) });
+    const r = await apiSend('api/template', 'POST',
+      { name: state.current, html: $('#code').value, subject: $('#subject').value });
+    if (!r.ok) return markSaved('Not saved: ' + (await apiError(r)));
     state.original = { subject: $('#subject').value, html: $('#code').value };
     localStorage.removeItem(LS_PREFIX + state.current);  // saved to source → no local-only diff
     renderSidebar($('#search').value.trim().toLowerCase());

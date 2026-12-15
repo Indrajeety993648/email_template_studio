@@ -184,6 +184,7 @@ dialog::backdrop { background: rgba(0,0,0,.45); }
 .img-form input[type="url"], .img-form input[type="text"] {
   padding: 8px 10px; border: 1px solid var(--line); border-radius: 7px;
   background: var(--bg); color: var(--ink); font-size: 14px; }
+.img-form .chk span { display: flex; align-items: center; gap: 6px; color: var(--ink); }
 .img-form .or { text-align: center; color: var(--muted); font-size: 12px; margin: 0; }
 .img-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
 .img-hint { font-size: 11px; color: var(--muted); margin: 0; line-height: 1.4; }

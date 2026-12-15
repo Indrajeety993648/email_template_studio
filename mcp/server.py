@@ -11,6 +11,8 @@ Tools:
     get_template(name)                            subject, status, note, full HTML
     update_template(name, html?, subject?)        edit content
     review_template(name, decision, note?)        approve | reject | review
+    create_template(name, subject, html?, category?, plan?)   add a new template
+    delete_template(name)                         remove a template
     stats()                                       counts per status and category
 
 Run by an MCP client via stdio. Point ETS_DIR at the studio folder (defaults to
@@ -23,6 +25,8 @@ import json
 import os
 import re
 import sys
+import urllib.error
+import urllib.parse
 import urllib.request
 from datetime import datetime, timezone
 
@@ -51,11 +55,11 @@ def _now():
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
 
-def _http(url, data=None):
+def _http(url, data=None, method=None):
     req = urllib.request.Request(
         url,
         data=(json.dumps(data).encode() if data is not None else None),
-        method=("POST" if data is not None else "GET"),
+        method=method or ("POST" if data is not None else "GET"),
         headers={"Content-Type": "application/json"},
     )
     if TOKEN:
@@ -70,8 +74,8 @@ def _http_json(url, data=None):
 
 
 def manifest():
-    if LIVE:
-        return _http_json(ETS_URL + "/manifest.json")
+    if LIVE:  # /api/state has the live list (committed + added − deleted)
+        return _http_json(ETS_URL + "/api/state").get("manifest") or _http_json(ETS_URL + "/manifest.json")
     with open(MANIFEST, encoding="utf-8") as f:
         return json.load(f)
 
@@ -143,6 +147,20 @@ def set_status(name, decision, note):
         f.write("\n")
 
 
+def _local():
+    """serve.py in the studio folder owns the file-based create/delete logic."""
+    sys.path.insert(0, ETS_DIR)
+    import serve
+    return serve
+
+
+def _http_error(exc):
+    try:
+        return json.loads(exc.read().decode()).get("error") or str(exc)
+    except Exception:
+        return str(exc)
+
+
 # ---------- tool implementations ----------
 def t_list_templates(status=None, category=None, query=None):
     st = status_all()
@@ -194,6 +212,28 @@ def t_review_template(name, decision, note=""):
         return _err(f"unknown template {name!r}")
     set_status(name, decision, note)
     return f"{name} → {decision}" + (f" ({note})" if note else "")
+
+
+def t_create_template(a):
+    if LIVE:
+        try:
+            _http_json(ETS_URL + "/api/template", {**a, "create": True})
+        except urllib.error.HTTPError as exc:
+            return _err(_http_error(exc))
+        return f"created {a.get('name')}"
+    err = _local().create_template(a)
+    return _err(err) if err else f"created {a.get('name')}"
+
+
+def t_delete_template(name):
+    if LIVE:
+        try:
+            _http(ETS_URL + "/api/template?name=" + urllib.parse.quote(name or ""), method="DELETE")
+        except urllib.error.HTTPError as exc:
+            return _err(_http_error(exc))
+        return f"deleted {name}"
+    err = _local().delete_template(name)
+    return _err(err) if err else f"deleted {name}"
 
 
 def t_stats():
@@ -253,6 +293,25 @@ TOOLS = [
             "required": ["name", "decision"],
         },
         "_fn": lambda a: t_review_template(a["name"], a["decision"], a.get("note", "")),
+    },
+    {
+        "name": "create_template",
+        "description": "Add a new email template. name: letters/digits/_/- (e.g. a2zreach_my_email_v1). html is the full email HTML (a starter layout is used if omitted); keep {{placeholders}} for dynamic values.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "name": {"type": "string"}, "subject": {"type": "string"}, "html": {"type": "string"},
+                "category": {"type": "string"}, "plan": {"type": "string"},
+            },
+            "required": ["name", "subject"],
+        },
+        "_fn": t_create_template,
+    },
+    {
+        "name": "delete_template",
+        "description": "Remove a template from the studio for everyone. Confirm with the user first.",
+        "inputSchema": {"type": "object", "properties": {"name": {"type": "string"}}, "required": ["name"]},
+        "_fn": lambda a: t_delete_template(a["name"]),
     },
     {
         "name": "stats",

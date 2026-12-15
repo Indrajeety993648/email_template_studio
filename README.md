@@ -59,6 +59,36 @@ Content edits are saved in your **browser's localStorage** (a `●` marks edited
 templates). With `serve.py` running, **Save to server** writes them to the files
 so Claude/MCP and other browsers see them.
 
+## Adding and removing templates
+
+With a backend (the live site, or `serve.py`) the team can add and remove
+emails, not just edit them:
+
+- **＋ New template** (top bar): give it a name (`letters_digits_-`), subject
+  and category. Tick *Start from the open template's design* to copy the email
+  you're viewing; otherwise it starts from a blank layout.
+- **🗑 Delete template** (editor toolbar) removes the open template for everyone.
+- Claude can do the same via MCP: `create_template`, `delete_template`.
+
+On the live site added templates live in Redis (`ets:catalog`) and deletes hide
+the committed file, so git is untouched — undo a delete by removing the name from
+`ets:catalog.deleted`. With `serve.py`, add/delete write `templates/` and
+`manifest.json` directly; commit them as usual.
+
+## Team access (who can change things)
+
+Set **`STUDIO_WRITE_TOKEN`** in the Vercel env (Production) and redeploy. Every
+change — edit, approve, add, delete — then needs that code; viewing stays open.
+
+- **Browser:** the first change asks for the *team access code*; it's remembered
+  in that browser.
+- **Hosted MCP:** add the header —
+  `claude mcp add --transport http email-templates https://<app>/api/mcp --header "x-studio-token: <code>"`
+  (the **🔌 Connect Claude** dialog shows this once the code is set).
+- **Local MCP with `ETS_URL`:** pass `STUDIO_WRITE_TOKEN=<code>` in its env.
+
+Share the code only with your team; rotate it by changing the env var.
+
 ## Approval workflow
 
 Every template has a status: **For review** (default), **Approved**, or
@@ -106,7 +136,8 @@ site.
 
 `mcp/server.py` exposes the templates and status to a **local** Claude client
 (Desktop / Code) over stdio — no extra packages, just Python 3. Tools:
-`list_templates`, `get_template`, `update_template`, `review_template`, `stats`.
+`list_templates`, `get_template`, `update_template`, `review_template`,
+`create_template`, `delete_template`, `stats`.
 It reads/writes the same `templates/` + `status.json`, so it stays in sync with
 the browser.
 
@@ -159,14 +190,13 @@ The live site persists approvals + edits for everyone via **Vercel Functions
 CLI alternative: `cd email-template-studio && npx vercel --prod`.
 
 **Endpoints** (same shape as `serve.py`): `GET /api/state`,
-`POST /api/status {name,status,note?}`, `GET|POST /api/template`. Template edits
+`POST /api/status {name,status,note?}`, `GET|POST /api/template`
+(`{create:true,…}` adds one), `DELETE /api/template?name=`. Template edits
 are stored as Blob *overrides* on top of the committed `templates/*.html`, so the
 live site shows them without a redeploy.
 
-> ⚠️ **Writes are open right now** (no token), which is fine while only you have
-> the URL. To lock it down later, set `STUDIO_WRITE_TOKEN` in the Vercel env — the
-> functions then require an `x-studio-token` header; pass the same value to the
-> MCP as `STUDIO_WRITE_TOKEN`. No code change needed.
+> ⚠️ Until `STUDIO_WRITE_TOKEN` is set, anyone with the URL can edit, add and
+> **delete** templates. See *Team access* above.
 
 ## Committing changes back to the repo
 

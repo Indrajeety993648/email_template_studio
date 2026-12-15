@@ -12,6 +12,8 @@ API:
     GET  /api/state                -> {"statuses": { "<name>": {status,note,updated} }}
     POST /api/status  {name,status,note?}   -> set approve/reject/review
     POST /api/template {name,html?,subject?} -> save edited content
+    POST /api/template {create:true,name,subject,html?,category?,plan?} -> add a template
+    DELETE /api/template?name=<name>         -> remove a template (file + manifest row)
 
 Single local user, so status.json is read-modify-written without locking.
 ponytail: file store + no lock; add a real store only if this goes multi-user.
@@ -22,6 +24,7 @@ import json
 import os
 import re
 import sys
+from urllib.parse import parse_qs, urlparse
 from datetime import datetime, timezone
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
@@ -58,18 +61,68 @@ def tpl_path(name: str) -> str | None:
     return p if os.path.isfile(p) else None
 
 
-def set_subject(name: str, subject: str) -> None:
+def load_manifest() -> list:
     try:
         with open(MANIFEST, encoding="utf-8") as f:
-            rows = json.load(f)
+            return json.load(f)
     except (FileNotFoundError, json.JSONDecodeError):
-        return
-    for r in rows:
-        if r.get("name") == name:
-            r["subject"] = subject
+        return []
+
+
+def save_manifest(rows: list) -> None:
     with open(MANIFEST, "w", encoding="utf-8") as f:
         json.dump(rows, f, indent=2, ensure_ascii=False)
         f.write("\n")
+
+
+def set_subject(name: str, subject: str) -> None:
+    rows = load_manifest()
+    for r in rows:
+        if r.get("name") == name:
+            r["subject"] = subject
+    save_manifest(rows)
+
+
+STARTER = """<!doctype html>
+<html><body style="margin:0;padding:24px;background:#f5f5f7;font-family:Arial,sans-serif;">
+  <table role="presentation" width="100%" style="max-width:600px;margin:0 auto;background:#fff;border-radius:8px;">
+    <tr><td style="padding:32px;">
+      <h1 style="margin:0 0 16px;font-size:22px;">Hi {{first_name}},</h1>
+      <p style="margin:0;line-height:1.6;">Write your email here.</p>
+    </td></tr>
+  </table>
+</body></html>
+"""
+
+
+def create_template(d: dict) -> str | None:
+    """Add templates/<name>.html + a manifest row. Returns an error message or None."""
+    name = d.get("name") or ""
+    if not NAME_RE.match(name):
+        return "name may only use letters, digits, _ and -"
+    if not d.get("subject"):
+        return "subject is required"
+    rows = load_manifest()
+    if tpl_path(name) or any(r.get("name") == name for r in rows):
+        return f"template {name} already exists"
+    with open(os.path.join(TEMPLATES, name + ".html"), "w", encoding="utf-8") as f:
+        f.write(d.get("html") or STARTER)
+    rows.append({"name": name, "subject": d["subject"], "category": d.get("category") or "Custom",
+                 "plan": d.get("plan") or None, "source": "studio"})
+    save_manifest(rows)
+    return None
+
+
+def delete_template(name: str) -> str | None:
+    p = tpl_path(name)
+    if not p:
+        return f"unknown template {name}"
+    os.remove(p)
+    save_manifest([r for r in load_manifest() if r.get("name") != name])
+    s = load_status()
+    if s.pop(name, None) is not None:
+        save_status(s)
+    return None
 
 
 class Handler(SimpleHTTPRequestHandler):
@@ -116,6 +169,10 @@ class Handler(SimpleHTTPRequestHandler):
             save_status(s)
             return self._json({"ok": True, "name": name, "status": data["status"]})
 
+        if path == "/api/template" and data.get("create"):
+            err = create_template(data)
+            return self._json({"error": err}, 400) if err else self._json({"ok": True, "name": name})
+
         if path == "/api/template":
             p = tpl_path(name)
             if not p:
@@ -128,6 +185,13 @@ class Handler(SimpleHTTPRequestHandler):
             return self._json({"ok": True, "name": name})
 
         return self._json({"error": "not found"}, 404)
+
+    def do_DELETE(self):
+        u = urlparse(self.path)
+        if u.path != "/api/template":
+            return self._json({"error": "not found"}, 404)
+        err = delete_template((parse_qs(u.query).get("name") or [""])[0])
+        return self._json({"error": err}, 404) if err else self._json({"ok": True})
 
 
 def main() -> None:
